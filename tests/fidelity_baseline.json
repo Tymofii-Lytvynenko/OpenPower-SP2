@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "synthetic_day15": {
+    "days": 15,
+    "available_money": [8415966002.29, 6292001655.1, 4390392175.07],
+    "gvt_approval": [0.65, 0.6, 0.5],
+    "gvt_stability": [0.75, 0.7, 0.6],
+    "economic_health": [0.7, 0.65, 0.55],
+    "population_total": 24020229
+  },
+  "byod_usa_day15": {
+    "source_save": "usa_day0.gss",
+    "target_save": "usa_day15.gss",
+    "countries": {
+      "available_money": {
+        "max_absolute": 1.0,
+        "max_median_abs": 1.0,
+        "min_direction": 0.99
+      },
+      "gvt_approval": {
+        "max_absolute": 0.67,
+        "max_median_abs": 0.0002,
+        "min_direction": 0.95
+      },
+      "gvt_stability": {
+        "max_absolute": 0.014,
+        "max_median_abs": 0.0001,
+        "min_direction": 0.97
+      },
+      "economic_health": {
+        "max_absolute": 0.037,
+        "max_median_abs": 0.0001,
+        "min_direction": 0.92
+      },
+      "gdp_value": {
+        "max_absolute": 120000000000.0,
+        "max_median_abs": 820000.0,
+        "min_direction": 0.9
+      },
+      "population": {
+        "max_absolute": 260000.0,
+        "max_median_abs": 65.0,
+        "min_direction": 0.91
+      }
+    },
+    "relations": {
+      "max_absolute": 1520.0,
+      "max_median_abs": 0.004,
+      "min_direction": 0.93
+    }
+  }
+}

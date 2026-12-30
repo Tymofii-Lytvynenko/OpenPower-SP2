@@ -1,0 +1,6 @@
+id = "sp2"
+name = "OpenPower-SP2"
+version = "0.1.0"
+api_version = 1
+dependencies = []
+min_engine_version = "0.1.0"

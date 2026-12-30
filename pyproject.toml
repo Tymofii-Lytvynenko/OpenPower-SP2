@@ -1,0 +1,125 @@
+[project]
+name = "openpower-sp2"
+version = "0.1.0"
+description = "Independent SuperPower 2 total conversion and BYOD importer for OpenPower."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["polars>=1.0", "numpy", "Pillow>=9.1", "opencv-python"]
+
+[project.optional-dependencies]
+test = ["hypothesis>=6.168.5,<7", "pytest>=8.3"]
+dev = [
+    "basedpyright>=1.29",
+    "hypothesis>=6.168.5,<7",
+    "import-linter>=2.15,<3",
+    "pip-audit>=2.9",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.14,<1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "modules", "../OpenPower-Core"]
+markers = [
+    "byod: tests requiring a local SP2 installation",
+    "sdk_ref: tests cross-checking local SP2 SDK 1.5.7 headers",
+    "fidelity: reference-save fidelity non-regression gates",
+    "gpu: tests requiring an OpenGL window or GPU context",
+    "slow: long-running multi-month endurance or soak tests",
+]
+
+[tool.importlinter]
+root_packages = ["sp2", "sp2_importer"]
+exclude_type_checking_imports = false
+
+[[tool.importlinter.contracts]]
+name = "BYOD importer does not depend on runtime gameplay module"
+id = "importer-is-independent"
+type = "forbidden"
+source_modules = ["sp2_importer"]
+forbidden_modules = ["sp2"]
+
+[[tool.importlinter.contracts]]
+name = "Authoritative simulation systems do not import BYOD importer"
+id = "systems-no-importer"
+type = "forbidden"
+source_modules = ["sp2.systems"]
+forbidden_modules = ["sp2_importer"]
+
+[[tool.importlinter.contracts]]
+name = "Authoritative simulation systems do not import UI presentation modules"
+id = "systems-no-ui-presentation"
+type = "forbidden"
+source_modules = ["sp2.systems"]
+forbidden_modules = [
+    "sp2.battle_observer",
+    "sp2.battle_window",
+    "sp2.budget_panel",
+    "sp2.client_presentation",
+    "sp2.design_editor",
+    "sp2.economy_details",
+    "sp2.inspection",
+    "sp2.inspection_panels",
+    "sp2.map_groups",
+    "sp2.map_modes",
+    "sp2.military_panels",
+    "sp2.military_ui_units",
+    "sp2.pillars",
+    "sp2.politics_panels",
+    "sp2.politics_ui_diplomacy",
+    "sp2.service_panels",
+    "sp2.system_strip",
+    "sp2.unit_list",
+]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "TID251", "TID252"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"src.engine.simulator.Engine" = { msg = "The Engine is an internal runtime component; use the public shared mod API for extension code." }
+"src.engine.mod_manager.ModManager" = { msg = "ModManager is an internal runtime component; use the public shared mod API for extension code." }
+"src.engine.command_pipeline.CommandPipeline" = { msg = "CommandPipeline is an internal runtime component; use the public shared command contracts." }
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["TID251", "S101"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.basedpyright]
+venvPath = "../OpenPower-Core"
+venv = ".venv"
+extraPaths = ["modules", "../OpenPower-Core"]
+include = ["modules", "sp2_importer", "tools"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"
+baselineFile = ".basedpyright/baseline.json"
+strictListInference = true
+strictDictionaryInference = true
+strictSetInference = true
+reportAny = "warning"
+reportExplicitAny = "warning"
+reportUnreachable = "warning"
+reportUnusedParameter = "warning"
+reportDeprecated = "warning"
+reportUnnecessaryComparison = "warning"
+reportUnnecessaryIsInstance = "warning"
+reportUnnecessaryCast = "warning"
+reportDuplicateImport = "error"
+reportIncompatibleMethodOverride = "error"
+reportIncompatibleVariableOverride = "error"
+reportMatchNotExhaustive = "error"
+reportIgnoreCommentWithoutRule = "error"
+reportUnnecessaryTypeIgnoreComment = "warning"
+
+[tool.coverage.run]
+branch = true
+source = ["modules/sp2", "sp2_importer"]
+omit = ["tests/*", "tools/*", "scratch/*"]

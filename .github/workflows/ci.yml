@@ -1,0 +1,48 @@
+name: OpenPower-SP2 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install standalone verification dependencies
+        run: >
+          pip install
+          pytest polars numpy pillow opencv-python-headless hypothesis
+          ruff import-linter
+      - name: Check Python correctness and architecture APIs
+        run: python -m ruff check --select E4,E9,F821,TID251,TID252 modules sp2_importer tools
+      - name: Validate OpenPower-SP2 AST, manifest, and Import Linter boundaries
+        run: python -m tools.architecture_check
+      - name: Run all standalone SP2 public tests (no sibling engine or local SP2 install required)
+        run: >
+          pytest -q -o "pythonpath=. modules"
+          tests/test_architecture_contracts.py
+          tests/test_bombardment_points.py
+          tests/test_flag_assets.py
+          tests/test_map_conversion.py
+          tests/test_market_save_decoder.py
+          tests/test_native_audit.py
+          tests/test_panel_inventory.py
+          tests/test_reference_priorities.py
+          tests/test_region_demographic_import.py
+          tests/test_regional_economy_import.py
+          tests/test_script_inventory_hygiene.py
+          tests/test_sp2_byod_pipeline.py
+          tests/test_sp2_comparison_toolkit.py
+          tests/test_sp2_provenance_guard.py
+          tests/test_sp2_save_deserialization.py
+          tests/test_treaty_import.py
+          tests/test_unit_activity.py
+          tests/test_unit_strength_import.py
