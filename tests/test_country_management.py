@@ -93,14 +93,19 @@ def test_foreign_administration_review_and_deterministic_continuation(world):
 
 
 @pytest.mark.parametrize("mode", ["manual", "managed", "suspended"])
-@pytest.mark.parametrize(("principal", "country"), [
-    ("extra", 1),
-    ("extra", 2),
-    ("ai_fiscal_1", 1),
-    ("ai_dip_2", 2),
-    ("extra", 999),
-])
-def test_orphan_grant_cannot_survive_restore_or_change_of_management(world, mode, principal, country):
+@pytest.mark.parametrize(
+    ("principal", "country"),
+    [
+        ("extra", 1),
+        ("extra", 2),
+        ("ai_fiscal_1", 1),
+        ("ai_dip_2", 2),
+        ("extra", 999),
+    ],
+)
+def test_orphan_grant_cannot_survive_restore_or_change_of_management(
+    world, mode, principal, country
+):
     game = world()
     if mode != "manual":
         assert game.execute(ManageForeignCountries(PLAYER, True)).accepted
@@ -130,7 +135,9 @@ def test_reject_invalid_management_requests_and_grant_collisions(world):
 
 
 @pytest.mark.parametrize("idle_days", [0, 29, 30, 31, 91])
-def test_restarting_management_preserves_fiscal_limits_and_skips_missed_reviews(world, idle_days):
+def test_restarting_management_preserves_fiscal_limits_and_skips_missed_reviews(
+    world, idle_days
+):
     game = world()
     actor = "ai_fiscal_2"
     assert game.execute(ManageForeignCountries(PLAYER, True)).accepted
@@ -163,7 +170,9 @@ def test_restarting_management_preserves_fiscal_limits_and_skips_missed_reviews(
         validate_management(session.state)
 
 
-@pytest.mark.parametrize("fault", ["player", "grant", "queue", "due", "decisions", "policy"])
+@pytest.mark.parametrize(
+    "fault", ["player", "grant", "queue", "due", "decisions", "policy"]
+)
 def test_invalid_suspension_cannot_restore_or_activate_foreign_control(world, fault):
     game = world()
     assert game.execute(ManageForeignCountries(PLAYER, True)).accepted
@@ -196,7 +205,10 @@ def test_explicit_setup_takes_precedence_but_cannot_override_saved_grants(
     world, tmp_path, monkeypatch, enabled
 ):
     services = headless_services(_config(Path(__file__).resolve().parents[1], tmp_path))
-    monkeypatch.setenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT", "0" if enabled else "1")
+    if enabled:
+        monkeypatch.setenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT", "0")
+    else:
+        monkeypatch.delenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT", raising=False)
     option = contribute_client_presentation().ui.setup.new_game_toggle
     assert option.default is not enabled
 
@@ -205,17 +217,24 @@ def test_explicit_setup_takes_precedence_but_cannot_override_saved_grants(
         return SP2HeadlessSession.load(tmp_path / "sp2", "seed", services=services)
 
     monkeypatch.setattr("sp2.interactive._create", create)
-    session = start(SessionRequest(tmp_path, None, PLAYER, option.encode("1", enabled)), services)
+    session = start(
+        SessionRequest(tmp_path, None, PLAYER, option.encode("1", enabled)), services
+    )
     assert session.state.time.is_paused
     expected = {PLAYER: 1, "ai_fiscal_2": 2} if enabled else {PLAYER: 1}
     assert session.state.globals["sp2_controller_countries"] == expected
     assert session.execute(ActionSaveGame(PLAYER, "new")).accepted
-    restored = start(SessionRequest(tmp_path, "new", PLAYER, option.encode("2", not enabled)), services)
+    restored = start(
+        SessionRequest(tmp_path, "new", PLAYER, option.encode("2", not enabled)),
+        services,
+    )
     assert restored.state.globals["sp2_controller_countries"] == expected
     assert restored.state.time.is_paused
 
 
-@pytest.mark.parametrize("selection", [":ai", "1:", "1:other", "1:ai:manual", "-1:manual"])
+@pytest.mark.parametrize(
+    "selection", [":ai", "1:", "1:other", "1:ai:manual", "-1:manual"]
+)
 def test_invalid_new_game_options_fail_before_import(tmp_path, selection):
     services = headless_services(_config(Path(__file__).resolve().parents[1], tmp_path))
     with pytest.raises(ValueError, match="Invalid Free Play selection"):
@@ -229,13 +248,23 @@ def test_launch_setting_applies_only_to_new_worlds(world, tmp_path, monkeypatch)
         return SP2HeadlessSession.load(tmp_path / "sp2", "seed", services=services)
 
     monkeypatch.setattr("sp2.interactive._create", create)
-    monkeypatch.setenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT", "1")
-    session = start(SessionRequest(tmp_path, None, PLAYER, "1"), services)
-    assert session.state.time.is_paused
-    assert set(session.state.globals["sp2_controllers"]) == {"ai_fiscal_2"}
+    monkeypatch.delenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT", raising=False)
+    monkeypatch.delenv("OPENPOWER_SP2_RESUME", raising=False)
+    option = contribute_client_presentation().ui.setup.new_game_toggle
+    assert option.default is True
+    for selection in ("1", None, option.encode("1", option.default)):
+        session = start(SessionRequest(tmp_path, None, PLAYER, selection), services)
+        assert session.state.time.is_paused
+        assert session.state.globals["sp2_foreign_management"] is True
+        assert session.state.globals["sp2_controller_countries"] == {
+            PLAYER: 1,
+            "ai_fiscal_2": 2,
+        }
+        assert set(session.state.globals["sp2_controllers"]) == {"ai_fiscal_2"}
     assert not world().state.globals.get("sp2_controllers")
     assert session.execute(ActionSaveGame(PLAYER, "configured")).accepted
-    monkeypatch.delenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT")
+    monkeypatch.setenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT", "0")
+    assert contribute_client_presentation().ui.setup.new_game_toggle.default is False
     assert set(world("configured").state.globals["sp2_controllers"]) == {"ai_fiscal_2"}
     assert not start(
         SessionRequest(tmp_path, None, PLAYER, "1"), services
@@ -320,7 +349,9 @@ def test_rejected_income_tax_retry_survives_restore_without_unbounded_cooldowns(
     pilot = state.globals["sp2_controllers"][actor]["pilot"]
     now = state.time.total_minutes
     pilot["last"] = {
-        "minute": now, "country": 2, "choice": {"field": INCOME_TAX, "value": 1.5},
+        "minute": now,
+        "country": 2,
+        "choice": {"field": INCOME_TAX, "value": 1.5},
     }
     state.current_actions = [DomesticAction(actor, 2, INCOME_TAX, 1.5)]
     dispatch_domestic(state)
@@ -343,12 +374,18 @@ def test_rejected_income_tax_retry_survives_restore_without_unbounded_cooldowns(
         validate_management(restored.state)
 
 
-@pytest.mark.parametrize("corrupt", [None, {}, {"1": 0}, {"2": True}, {"2": -1}, {"2": 10**9}])
-def test_conflict_review_cursors_are_bound_to_grants_and_validated_after_restore(world, corrupt):
+@pytest.mark.parametrize(
+    "corrupt", [None, {}, {"1": 0}, {"2": True}, {"2": -1}, {"2": 10**9}]
+)
+def test_conflict_review_cursors_are_bound_to_grants_and_validated_after_restore(
+    world, corrupt
+):
     session = world()
     assert session.execute(ManageForeignCountries(PLAYER, True)).accepted
     state = session.state
-    assert state.globals[CONFLICT_CLOCK] == {"2": state.time.total_minutes + PARTNERSHIP_INTERVAL}
+    assert state.globals[CONFLICT_CLOCK] == {
+        "2": state.time.total_minutes + PARTNERSHIP_INTERVAL
+    }
     state.globals[CONFLICT_CLOCK] = corrupt
     with pytest.raises(ValueError, match="conflict review"):
         validate_management(state)
@@ -367,4 +404,6 @@ def test_old_foreign_roster_never_silently_acquires_a_conflict_clock(world):
     assert CONFLICT_CLOCK not in restored.state.globals
     assert restored.execute(ManageForeignCountries(PLAYER, False)).accepted
     assert restored.execute(ManageForeignCountries(PLAYER, True)).accepted
-    assert restored.state.globals[CONFLICT_CLOCK] == {"2": restored.state.time.total_minutes + PARTNERSHIP_INTERVAL}
+    assert restored.state.globals[CONFLICT_CLOCK] == {
+        "2": restored.state.time.total_minutes + PARTNERSHIP_INTERVAL
+    }

@@ -71,16 +71,17 @@ new data with nulls on the older rows. Missing historical names fall back
 to the recorded party ID and no present-day capital is substituted.
 Mail still shows only the player's own election results.
 
-The default world has no autonomous controllers. In opt-in managed sessions,
-only explicitly registered non-player countries review fiscal policy and
-respond to player-originated proposals. The opt-in policy uses 30-day
+The raw imported world has no autonomous controllers. New interactive Free
+Play enables foreign management by default, with a manual off option. In
+managed sessions, only explicitly registered non-player countries review fiscal
+policy and respond to player-originated proposals. The policy uses 30-day
 reviews staggered by country, existing fiscal guardrails and differentiated
 profile weights. Cash-only trades require an affordable net gain for the
 recipient. Peaceful treaty responses use the existing policy with observed
 relations, membership conditions and war checks. This is an independent
 sandbox policy. Managed countries may volunteer for defense and reconsider
 [peace positions](05_military_and_covert.md#managed-peace-positions)
-on scheduled country turns. New opt-in rosters also evaluate
+on scheduled country turns. New managed rosters also evaluate
 [foreign declarations](06_ai_and_events.md#foreign-declarations)
 and [alliances](06_ai_and_events.md#foreign-alliances). The last 128 committed trade, treaty and war
 responses share the transaction with their outcome and a persistent sequence.

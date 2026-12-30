@@ -109,7 +109,7 @@ UpdateAutoSaveOptions and Save) and `sp2_data_control_layer.cpp` (2251ff).
 A new game has no scripted victory condition or time limit. **Find country**
 filters the active roster by name, code or exact ID. Filtering out a selection
 disables **Start Free Play** until the player selects a visible country.
-Choose **AI for other countries** before starting. The default is off.
+**AI for other countries** defaults to on before starting, with a manual off option.
 The server validates the selected country and starts on pause. The player's
 three adviser modes start on manual.
 
@@ -117,12 +117,12 @@ The hourglass opens the clock menu. On pause, use **Enable AI for other
 countries** or **Stop AI for other countries**. The menu reflects the latest
 confirmed management state and waits for the command result. The server
 rejects changes made while running or without the player's grant. The
-aggressiveness slider changes policy independently of the opt-in. Suspending
+aggressiveness slider changes policy independently of the management toggle. Suspending
 administrations retains their review history.
 
 Core's optional `NewGameToggle` lets the module encode its own selection.
 SP2 sends the country ID with `:ai` or `:manual` for a new game. Bare IDs
-retain the launch default from `OPENPOWER_SP2_FOREIGN_MANAGEMENT`. See the
+retain the launch default from `OPENPOWER_SP2_FOREIGN_MANAGEMENT` (unset or `1` enables AI; `0` selects manual play). See the
 [scripted launch example](../../README.md#play-with-computer-controlled-countries).
 The preview, direct launch and save browser still use the existing session
 provider. A checkpoint restores its own country, grants and management state

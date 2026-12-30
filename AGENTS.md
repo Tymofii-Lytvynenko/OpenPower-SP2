@@ -25,7 +25,7 @@ Do not modify or test OpenPower-Base. Treat OpenPower as a stable dependency unl
 - Deterministic scheduling, randomness and persistence.
 - Partition-independent advancement through `sp2.simulation.advance()`.
 - Modular country controllers with replaceable objectives and decision policies.
-- Autonomous execution disabled by default.
+- New interactive Free Play enables bounded foreign-country management by default, with a manual opt-out. Low-level controller execution still requires explicit validated grants; player advisers stay manual.
 
 Preserve these contracts when implementing changes.
 

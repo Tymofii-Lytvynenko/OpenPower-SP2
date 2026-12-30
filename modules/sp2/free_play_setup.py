@@ -4,7 +4,9 @@ import os
 
 
 def management_default() -> bool:
-    return os.getenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT") == "1"
+    # The launch toggle and bare/direct selections share this default. An
+    # explicit environment value of 0 still selects a manual new game.
+    return os.getenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT", "1") == "1"
 
 
 def encode_selection(country: str, managed: bool) -> str:

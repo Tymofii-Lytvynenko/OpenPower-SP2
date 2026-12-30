@@ -22,6 +22,12 @@ def exercise_setup(probe, win, require, check_release):
         yield from _run(probe, win, require, check_release, current_advisor_settings)
 
 
+def _wait_for_module_view(win):
+    while type(win.current_view).__name__ != "ModuleView":
+        yield
+    yield
+
+
 def _run(probe, win, require, check_release, settings):
     def widgets():
         snapshot = win.imgui._ui_bridge.telemetry.to_dict()
@@ -83,7 +89,7 @@ def _run(probe, win, require, check_release, settings):
         "setup.filter", "setup.new_option", "setup.new_game", "setup.load_checkpoint"
     )
     require(not widgets()["setup.new_game"]["enabled"], "Selection is required")
-    require("OFF" in widgets()["setup.new_option"]["label"], "AI must be opt-in")
+    require("ON" in widgets()["setup.new_option"]["label"], "AI must default to on")
     countries = win.current_view.choices
     active = {int(value) for value, _ in countries}
     country = next(int(value) for value, label in countries if "(UKR)" in label)
@@ -98,11 +104,17 @@ def _run(probe, win, require, check_release, settings):
     )
     yield from probe.dispatch("setup.new_option")
     yield
-    require("ON" in widgets()["setup.new_option"]["label"], "Missing opt-in feedback")
-    yield from probe.dispatch("setup.new_game")
-    while type(win.current_view).__name__ != "ModuleView":
-        yield
+    require(
+        "OFF" in widgets()["setup.new_option"]["label"],
+        "Missing manual toggle feedback",
+    )
+    yield from probe.dispatch("setup.new_option")
     yield
+    require(
+        "ON" in widgets()["setup.new_option"]["label"], "Missing AI toggle feedback"
+    )
+    yield from probe.dispatch("setup.new_game")
+    yield from _wait_for_module_view(win)
     assert_roster(True)
     yield from clock("clock.management", "ManageForeignCountries")
     assert_roster(False)
@@ -132,13 +144,9 @@ def _run(probe, win, require, check_release, settings):
     require(win.session is None, "Previous session retained")
     check_release(renderer)
     yield from probe.select_setup(win, "setup.load.quick", "quick", checkpoint=True)
-    require(
-        "OFF" in widgets()["setup.new_option"]["label"], "New game preference leaked"
-    )
+    require("ON" in widgets()["setup.new_option"]["label"], "New game default changed")
     yield from probe.dispatch("setup.load_checkpoint")
-    while type(win.current_view).__name__ != "ModuleView":
-        yield
-    yield
+    yield from _wait_for_module_view(win)
     assert_roster(True)
     require(reviews() == saved_reviews, "Controller review history changed on load")
     require(win.session.state.time.total_minutes == saved_time, "Lost clock progress")

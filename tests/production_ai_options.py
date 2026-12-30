@@ -21,14 +21,20 @@ from sp2_importer.discovery import discover_sp2_installation
 def test_every_active_player_keeps_exclusive_control(tmp_path, monkeypatch):
     services = headless_services(_config(Path(__file__).resolve().parents[1], tmp_path))
     installation = discover_sp2_installation()
-    world = build_sp2_world(installation.mod_dir / "save" / "usa_day0.gss", installation.root)
-    countries = world.tables["sp2_countries"].filter(pl.col("activated"))["id"].to_list()
+    world = build_sp2_world(
+        installation.mod_dir / "save" / "usa_day0.gss", installation.root
+    )
+    countries = (
+        world.tables["sp2_countries"].filter(pl.col("activated"))["id"].to_list()
+    )
     assert len(countries) > 100
     # Repeat selection and session construction without reimporting the same files.
-    monkeypatch.setattr("sp2.interactive.build_sp2_world", lambda path, root: deepcopy(world))
+    monkeypatch.setattr(
+        "sp2.interactive.build_sp2_world", lambda path, root: deepcopy(world)
+    )
     monkeypatch.delenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT", raising=False)
     setup = contribute_client_presentation().ui.setup
-    assert not setup.new_game_toggle.default
+    assert setup.new_game_toggle.default is True
     choices = setup.choices(world)
     assert {int(value) for value, label in choices if label} == set(countries)
     for value, _ in choices:
@@ -47,7 +53,13 @@ def test_every_active_player_keeps_exclusive_control(tmp_path, monkeypatch):
             assert data["sp2_controller_countries"] == {PLAYER: player, **expected}
             assert data["sp2_controllers"].keys() == expected.keys()
             validate_management(game.state)
-    print("Exclusive player control", len(countries), "selections", len(countries) - 1, "foreign")
+    print(
+        "Exclusive player control",
+        len(countries),
+        "selections",
+        len(countries) - 1,
+        "foreign",
+    )
 
 
 def test_managed_profile_replay(tmp_path, monkeypatch):
@@ -56,7 +68,7 @@ def test_managed_profile_replay(tmp_path, monkeypatch):
     monkeypatch.setenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT", "1")
     new_game = SessionRequest(tmp_path, None, PLAYER, "1")
     original = start(new_game, services)
-    monkeypatch.delenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT")
+    monkeypatch.setenv("OPENPOWER_SP2_FOREIGN_MANAGEMENT", "0")
     data = original.state.globals
     level = 0.75 if data[KEY] != 0.75 else 0.25
     assert original.execute(ChangeAIAggressiveness(PLAYER, level)).accepted
@@ -83,14 +95,24 @@ def test_managed_profile_replay(tmp_path, monkeypatch):
         if day not in (1, 30, 60, 90, 91):
             continue
         left, right = original.state, restored.state
-        assert left.time == right.time and left.time.total_minutes == initial + 1440 * day
+        assert (
+            left.time == right.time and left.time.total_minutes == initial + 1440 * day
+        )
         assert left.tables.keys() == right.tables.keys()
         for name, table in left.tables.items():
             assert table.equals(right.tables[name]), (day, name)
         for key in (
-            KEY, "sp2_controllers", "sp2_controller_countries", "sp2_foreign_management",
-            "sp2_next_development_review", "sp2_next_membership_review", "sp2_next_conflict_reviews",
-            "sp2_war_events", "sp2_economic_events", "sp2_pending_minutes", "sp2_minute_millionths",
+            KEY,
+            "sp2_controllers",
+            "sp2_controller_countries",
+            "sp2_foreign_management",
+            "sp2_next_development_review",
+            "sp2_next_membership_review",
+            "sp2_next_conflict_reviews",
+            "sp2_war_events",
+            "sp2_economic_events",
+            "sp2_pending_minutes",
+            "sp2_minute_millionths",
             "sp2_fiscal_review_diagnostics",
         ):
             assert left.globals.get(key) == right.globals.get(key), (day, key)
@@ -103,4 +125,13 @@ def test_managed_profile_replay(tmp_path, monkeypatch):
             roster = state.globals["sp2_controllers"]
             assert len(roster) > 100
             assert all(entry["config"]["country_id"] != 1 for entry in roster.values())
-        print("AI PROFILE", day, level, len(left.tables), "matching tables", len(roster), "foreign", flush=True)
+        print(
+            "AI PROFILE",
+            day,
+            level,
+            len(left.tables),
+            "matching tables",
+            len(roster),
+            "foreign",
+            flush=True,
+        )
