@@ -169,13 +169,12 @@ def annual_receipts(columns: list[str]) -> pl.Expr:
     return pl.sum_horizontal(components) if components else pl.lit(0.0)
 
 
-def with_current_corruption(countries: pl.DataFrame) -> pl.DataFrame:
-    """Price the levy on live receipts for both projections and settlement."""
-    columns = countries.columns
+def current_corruption_charge(columns: list[str]) -> pl.Expr | None:
+    """Build the live levy expression for eager settlement or lazy projections."""
     if "corruption_level" not in columns or not set(REVENUE_COLUMNS).intersection(
         columns
     ):
-        return countries
+        return None
     field = "budget_expense_corruption"
     charge = annual_receipts(columns) * pl.col("corruption_level") * 0.1
     if "activated" in columns:
@@ -185,4 +184,10 @@ def with_current_corruption(countries: pl.DataFrame) -> pl.DataFrame:
             .then(charge)
             .otherwise(prior)
         )
-    return countries.with_columns(charge.alias(field))
+    return charge.alias(field)
+
+
+def with_current_corruption(countries: pl.DataFrame) -> pl.DataFrame:
+    """Price the levy on live receipts for both projections and settlement."""
+    charge = current_corruption_charge(countries.columns)
+    return countries if charge is None else countries.with_columns(charge)

@@ -13,7 +13,7 @@ from typing import Any, cast
 import numpy as np
 import polars as pl
 from sp2.domestic import RATIO_EXPENSE_COLUMNS
-from sp2.funding import annual_cost, annual_receipts, with_current_corruption
+from sp2.funding import annual_cost, annual_receipts, current_corruption_charge
 from sp2.systems.sp2_budget_system import EXPENSE_COLUMNS, REVENUE_COLUMNS
 from sp2.systems.sp2_diplomacy import (
     TREATY_COMMON_MARKET,
@@ -188,26 +188,35 @@ def _aid(
 
 def current_budgets(countries: pl.DataFrame) -> dict[int, tuple[float, float]]:
     """Observed annual revenue and expense projections for foreign decisions."""
-    field = balance_field(countries.columns)
+    columns = countries.columns
+    field = balance_field(columns)
     required = {*EXPENSE_COLUMNS, *REVENUE_COLUMNS, *RATIO_EXPENSE_COLUMNS}
-    if not field or not required.issubset(countries.columns):
+    if not field or not required.issubset(columns):
         return {}
     inputs = [*sorted(required), field]
-    if "resource_demand_total" in countries:
+    if "resource_demand_total" in columns:
         inputs.append("resource_demand_total")
-    if "inflation_level" in countries:
+    if "inflation_level" in columns:
         inputs.append("inflation_level")
     expenses = pl.sum_horizontal(*EXPENSE_COLUMNS) + annual_interest(field)
     for key in RATIO_EXPENSE_COLUMNS:
-        expenses += annual_cost(key, countries.columns)
+        expenses += annual_cost(key, columns)
+    # Foreign decisions repeatedly need this projection, not a materialized
+    # copy of the entire country table. Keep the same levy/filter/order in one plan.
+    projected = countries.lazy()
+    charge = current_corruption_charge(columns)
+    if charge is not None:
+        projected = projected.with_columns(charge)
     totals = (
-        with_current_corruption(countries)
-        .filter(pl.col("activated") & pl.all_horizontal(pl.col(inputs).is_finite()))
+        projected.filter(
+            pl.col("activated") & pl.all_horizontal(pl.col(inputs).is_finite())
+        )
         .select(
             "id",
-            annual_receipts(countries.columns).alias("revenue"),
+            annual_receipts(columns).alias("revenue"),
             expenses.alias("expenses"),
         )
+        .collect()
     )
     return {
         cid: (rev, cost)
