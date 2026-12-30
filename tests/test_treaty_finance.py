@@ -10,7 +10,7 @@ from sp2.systems.sp2_budget_system import SP2BudgetSystem
 from sp2.systems.sp2_diplomacy import SP2DiplomaticAction, execute_diplomatic_action
 from sp2.systems.sp2_imf_system import SP2IMFSystem
 from sp2.systems.sp2_rankings_system import SP2RankingsSystem
-from sp2.treaty_finance import annual_transfers
+from sp2.treaty_finance import annual_transfers, current_budgets
 from src.shared.state import GameState
 
 
@@ -168,3 +168,24 @@ def test_invalid_costs_and_legacy_snapshots():
             agreements().with_columns(pl.lit([1]).alias("cost_country_ids")),
             [0.0] * 3,
         )
+
+
+def test_live_budget_projection_filters_invalid_and_inactive_rows_without_mutation():
+    frame = countries().with_columns(
+        pl.Series("activated", [True, False, True]),
+        pl.Series("corruption_level", [0.2, 0.4, float("nan")]),
+        pl.lit(100.0).alias("budget_revenue_tax"),
+        pl.lit(0.0).alias("budget_revenue_exports"),
+        pl.lit(0.0).alias("budget_revenue_imf"),
+        pl.lit(0.0).alias("budget_revenue_tourism"),
+        pl.lit(10.0).alias("budget_expense_security"),
+        pl.lit(0.0).alias("budget_expense_diplomacy"),
+        pl.lit(float("inf")).alias("budget_expense_corruption"),
+    )
+    before = frame.clone()
+    assert current_budgets(frame) == {1: (100.0, 2.0 + 10.0)}
+    assert frame.equals(before)
+    legacy = frame.drop("corruption_level").with_columns(
+        pl.lit(1.0).alias("budget_expense_corruption")
+    )
+    assert current_budgets(legacy) == {1: (100.0, 11.0), 3: (100.0, 11.0)}
