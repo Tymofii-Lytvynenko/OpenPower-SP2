@@ -86,12 +86,21 @@ ZIP includes this public engine beside the module. Each project keeps its
 own directory. The engine license is in `OpenPower-Core/LICENSE.md`.
 
 Export only the README, module and importer from the reviewed revision.
-Keep OpenPower-Core separate. From a clean, committed source checkout run
+Keep OpenPower-Core separate. Build both ZIPs and their SHA-256 files from the exact reviewed commits
+(Python 3.11+, Git, and the sibling Core checkout are required):
 
 ```powershell
-git archive --format=zip --prefix=OpenPower-SP2/ --output=../OpenPower-SP2-0.1.0.zip HEAD README.md modules/sp2 sp2_importer
-Get-FileHash ../OpenPower-SP2-0.1.0.zip -Algorithm SHA256
+python tools/package_player_release.py --core ../OpenPower-Core `
+  --core-commit 0a48f8d969f67cc10f02d8264235ccdab126cc5f `
+  --sp2-commit 8617e59cabc2b4c87649afb7349e613be0363bc1 `
+  --output-dir ../player-release
 ```
+
+The packager reads committed Git blobs, not working files, and rejects
+unexpected or non-text payloads in its player source trees. It refuses
+to overwrite existing release files. Update both full commit IDs for
+each new reviewed release; a repeat build of the same inputs uses the
+same layout and checksums in the same packaging environment.
 
 Extract into an empty directory beside a clean copy of the engine and
 repeat the supported flow. Exclude local fonts, imported data, SDK files,
