@@ -72,7 +72,7 @@ $env:OPENPOWER_SP2_SAVE = 'D:\My saves\my_start.gss'
 ## Playing
 
 Use **Find country** to search by name or code, for example `UKR`. Select a
-country, choose **AI for other countries**, then **Start Free Play**.
+country, optionally switch **AI for other countries** off, then **Start Free Play**.
 The world starts paused. Click the hourglass, choose a speed and select
 **Resume**. Free Play has no scripted goals or deadlines.
 
@@ -92,20 +92,21 @@ F1 opens the controls and guided tours.
 
 ### Play with computer-controlled countries
 
-Set **AI for other countries** to **ON** before starting. It defaults to
-**OFF**. To change this in a running session, pause with the hourglass,
+**AI for other countries** defaults to **ON** in a new game. Switch it
+**OFF** before starting for manual play. To change this in a running session, pause with the hourglass,
 open the hourglass again and choose **Enable AI for other countries** or
 **Stop AI for other countries**. This leaves your advisers unchanged.
 **Settings → Profile → AI aggressiveness** changes how the AI acts.
 Loading a checkpoint restores its own country and management mode.
 
-For scripted launches the environment variable below still sets the initial
-choice for new games. An explicit selection in the client takes precedence.
+For scripted launches the environment variable below sets the initial
+choice for new games (`0` for manual play; `1` for AI). An explicit selection
+in the client takes precedence.
 
 ```powershell
 $previous = $env:OPENPOWER_SP2_FOREIGN_MANAGEMENT
 try {
-    $env:OPENPOWER_SP2_FOREIGN_MANAGEMENT = '1'
+    $env:OPENPOWER_SP2_FOREIGN_MANAGEMENT = '0'
     & .\.venv\Scripts\python.exe main.py
 } finally {
     $env:OPENPOWER_SP2_FOREIGN_MANAGEMENT = $previous

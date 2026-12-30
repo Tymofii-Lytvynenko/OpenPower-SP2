@@ -25,7 +25,7 @@ instead enters the economic health calculation.
 
 At the global market boundary, Free Play recalculates state-sector orders
 for active foreign administrations with a matching controller registration
-and grant. Foreign management remains opt-in. Preserve the player's orders,
+and grant. New Free Play sessions enable management by default, with a manual off option. Preserve the player's orders,
 private sectors and countries without a valid grant. A sparse scenario
 without the fiscal and resource inputs retains its previous order policy.
 Orders use the existing resource table and persist with the world.

@@ -1,4 +1,4 @@
-**Latest validation** [Treasury and relationship investigation](../treasury_and_diplomacy.md), [Extended campaign evidence](../extended_reference.md), and [Port parity audit](../port_parity_audit.md) record current day-344 fidelity metrics and AI/controller scope. Foreign management is opt-in (off by default); use `sp2.simulation.advance` for partition-independent progression. See [development partnerships](#development-partnerships) for limited cooperative initiatives.
+**Latest validation** [Treasury and relationship investigation](../treasury_and_diplomacy.md), [Extended campaign evidence](../extended_reference.md), and [Port parity audit](../port_parity_audit.md) record current day-344 fidelity metrics and AI/controller scope. Foreign management is enabled by default in new interactive Free Play games, with a manual opt-out; use `sp2.simulation.advance` for partition-independent progression. See [development partnerships](#development-partnerships) for limited cooperative initiatives.
 
 # Controller integration and event boundaries
 
@@ -257,7 +257,7 @@ work. Retention of inactive rows follows the current treaty handler.
 
 ## Joining public partnerships
 
-A new opt-in roster first considers existing common markets, economic
+A new managed roster first considers existing common markets, economic
 partnerships and research partnerships after 90 complete days, then every 90 days. The server
 keeps `sp2_next_membership_review` in the save. A legacy world without
 this cursor receives no voluntary entries until management is enabled
@@ -345,7 +345,7 @@ On the same 90-day membership clock, a foreign administration considers
 public entry before sponsorship. The player can receive an invitation.
 Only the player can accept, decline or leave on behalf of the human country.
 Foreign members make [their own withdrawal decisions](#reviewing-current-memberships).
-Management is opt-in and a save without the membership cursor stays idle.
+Management is configurable, and a save without the membership cursor stays idle.
 This policy is independent of the older peaceful pilot allowlist.
 
 - SDK 1.5.7 `sp2_alliance.cpp` and `sp2_ai.cpp` lines 40–50 count the
